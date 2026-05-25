@@ -1,0 +1,24 @@
+# ==== Rust ====
+/target
+**/*.rs.bk
+*.pdb
+Cargo.lock.bak
+
+# ==== 环境变量 / 密钥 ====
+.env
+.env.*
+!.env.example
+
+# ==== IDE ====
+.idea/
+.vscode/
+*.iml
+
+# ==== 系统 ====
+.DS_Store
+Thumbs.db
+
+# ==== 项目数据（运行时产生） ====
+/data/
+/logs/
+/.local/

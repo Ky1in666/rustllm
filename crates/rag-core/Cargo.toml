@@ -1,0 +1,15 @@
+[package]
+name         = "rag-core"
+version      = { workspace = true }
+edition      = { workspace = true }
+rust-version = { workspace = true }
+description  = "领域模型、trait 抽象、错误类型——所有外围 crate 共同依赖的核心层"
+
+[dependencies]
+serde       = { workspace = true }
+serde_json  = { workspace = true }
+thiserror   = { workspace = true }
+async-trait = { workspace = true }
+uuid        = { workspace = true }
+chrono      = { workspace = true }
+futures     = { workspace = true }

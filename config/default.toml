@@ -1,0 +1,23 @@
+# ============================================================
+#  默认配置（提交到仓库）
+#  优先级：默认值 < 此文件 < 环境变量（前缀 RAG_）
+#  阶段 1 才接入，阶段 0 留作占位说明
+# ============================================================
+
+[server]
+host = "0.0.0.0"
+port = 8080
+
+[llm]
+chat_model     = "deepseek-chat"
+embedding_model = "embedding-3"
+embedding_dim   = 2048
+timeout_secs    = 60
+
+[qdrant]
+collection = "rag_chunks"
+
+[chunker]
+# 阶段 3 用：单 chunk 的目标 token 数 + 重叠 token 数
+target_tokens  = 500
+overlap_tokens = 80

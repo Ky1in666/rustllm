@@ -1,0 +1,5 @@
+# 锁定工具链，确保团队 + CI 用同一个 rustc
+[toolchain]
+channel    = "stable"
+components = ["rustfmt", "clippy"]
+profile    = "default"

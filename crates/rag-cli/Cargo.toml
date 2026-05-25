@@ -1,0 +1,20 @@
+[package]
+name         = "rag-cli"
+version      = { workspace = true }
+edition      = { workspace = true }
+rust-version = { workspace = true }
+description  = "RAG 命令行工具（文档导入等运维操作）"
+
+[[bin]]
+name = "rag-cli"
+path = "src/main.rs"
+
+[dependencies]
+rag-core    = { workspace = true }
+rag-llm     = { workspace = true }
+rag-store   = { workspace = true }
+
+tokio              = { workspace = true }
+anyhow             = { workspace = true }
+tracing            = { workspace = true }
+tracing-subscriber = { workspace = true }
