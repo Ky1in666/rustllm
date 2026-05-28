@@ -4,13 +4,18 @@
 //! - `GET  /health`       存活探针
 //! - `GET  /version`      版本/构建信息
 //! - `GET  /demo/error`   故意抛错，验证统一错误响应
-//! - 全局 fallback        未匹配路由返回标准 404 JSON
+//!
+//! 阶段 2 新增：
+//! - `POST /chat`         非流式 LLM 调用
+//! - `POST /chat/stream`  SSE 流式 LLM 调用
+//!
+//! 全局 fallback 处理未匹配路由。
 
 use axum::{
     extract::State,
     http::StatusCode,
     response::IntoResponse,
-    routing::get,
+    routing::{get, post},
     Json, Router,
 };
 use serde::Serialize;
@@ -20,6 +25,7 @@ use tracing::Level;
 use rag_core::AppError;
 
 use crate::{
+    chat::{chat, chat_stream},
     error::{ApiError, ApiResult},
     state::AppState,
 };
@@ -29,9 +35,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/health", get(health))
         .route("/version", get(version))
         .route("/demo/error", get(demo_error))
+        .route("/chat", post(chat))
+        .route("/chat/stream", post(chat_stream))
         .fallback(not_found)
         .layer(
-            // tower-http 的 trace 中间件：每个请求自动开 span，记录方法/路径/状态码/耗时
             TraceLayer::new_for_http()
                 .make_span_with(DefaultMakeSpan::new().level(Level::INFO))
                 .on_response(DefaultOnResponse::new().level(Level::INFO)),

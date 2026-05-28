@@ -228,6 +228,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "eventsource-stream"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "74fef4569247a5f429d9156b9d0a2599914385dd189c539334c625d8099d90ab"
+dependencies = [
+ "futures-core",
+ "nom",
+ "pin-project-lite",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -979,6 +990,7 @@ name = "rag-llm"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "eventsource-stream",
  "futures",
  "rag-core",
  "reqwest",
@@ -997,6 +1009,7 @@ dependencies = [
  "axum",
  "config",
  "dotenvy",
+ "futures",
  "rag-core",
  "rag-llm",
  "rag-store",

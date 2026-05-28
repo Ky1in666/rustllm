@@ -7,11 +7,13 @@
 //! 4. 构建 AppState、Router
 //! 5. tokio::net::TcpListener 监听，axum::serve 跑
 
-use std::net::SocketAddr;
+use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use anyhow::Context;
+use rag_llm::{LlmClient, OpenAiCompatibleClient};
 use tracing::info;
 
+mod chat;
 mod config;
 mod error;
 mod routes;
@@ -43,18 +45,29 @@ async fn main() -> anyhow::Result<()> {
         qdrant = %cfg.qdrant.url,
         "rag-server 启动",
     );
-    if cfg.llm.api_key.is_empty() {
-        tracing::warn!(
-            "LLM api_key 未配置——/chat 将在阶段 2 接入后才能用。\
-             请在 .env 设置 RAG_LLM__API_KEY"
-        );
-    }
 
-    // ④ 状态 + 路由
-    let state = state::AppState::new(cfg.clone());
+    // ④ LLM 客户端：缺 key 不算致命，启动后 /chat 返回错误而已
+    let llm: Option<Arc<dyn LlmClient>> = if cfg.llm.api_key.is_empty() {
+        tracing::warn!(
+            "LLM api_key 未配置——/chat 端点将返回 500。请在 .env 设置 RAG_LLM__API_KEY",
+        );
+        None
+    } else {
+        let client = OpenAiCompatibleClient::new(
+            &cfg.llm.base_url,
+            cfg.llm.api_key.expose(),
+            Duration::from_secs(cfg.llm.timeout_secs),
+        )
+        .context("构建 LLM 客户端失败")?;
+        info!(base_url = %cfg.llm.base_url, "LLM 客户端就绪");
+        Some(Arc::new(client))
+    };
+
+    // ⑤ 状态 + 路由
+    let state = state::AppState::new(cfg.clone(), llm);
     let app = routes::build_router(state);
 
-    // ⑤ 起服务
+    // ⑥ 起服务
     let addr: SocketAddr = format!("{}:{}", cfg.server.host, cfg.server.port)
         .parse()
         .context("解析监听地址失败")?;
