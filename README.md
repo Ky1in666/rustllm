@@ -39,7 +39,7 @@ cargo run -p rag-server
 ## 阶段进度
 
 - [x] **阶段 0**：Cargo Workspace 骨架
-- [ ] 阶段 1：Axum 服务 + 错误层 + 配置加载
+- [x] **阶段 1**：Axum 服务 + 错误层 + 配置加载
 - [ ] 阶段 2：LLM Client（OpenAI 兼容 + 流式）
 - [ ] 阶段 3：文档加载 + Chunk 切分
 - [ ] 阶段 4：Embedding + Qdrant
