@@ -34,6 +34,16 @@ pub struct ChatRequest {
     /// 这个字段由实现方决定是否填，调用者无需关心。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stream: Option<bool>,
+
+    /// OpenAI 兼容协议：流式调用时设 `{include_usage: true}` 才能在最后一帧拿到 token 用量。
+    /// 由实现方在 `chat_stream` 里默认开启，调用者无需关心。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stream_options: Option<StreamOptions>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct StreamOptions {
+    pub include_usage: bool,
 }
 
 impl ChatRequest {
@@ -45,6 +55,7 @@ impl ChatRequest {
             max_tokens: None,
             top_p: None,
             stream: None,
+            stream_options: None,
         }
     }
 

@@ -123,8 +123,11 @@ impl AppConfig {
             .add_source(File::with_name("config/default"))
             .add_source(File::with_name(&format!("config/{run_mode}")).required(false))
             // RAG_SERVER__PORT=9090 → server.port = 9090
+            //   - prefix_separator("_") 把前缀 "RAG_" 跟字段分开
+            //   - separator("__")     把字段嵌套层级分开（如 LLM__CHAT_MODEL → llm.chat_model）
             .add_source(
                 Environment::with_prefix("RAG")
+                    .prefix_separator("_")
                     .separator("__")
                     .try_parsing(true),
             )

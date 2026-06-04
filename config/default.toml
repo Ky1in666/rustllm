@@ -9,7 +9,8 @@ host = "0.0.0.0"
 port = 8080
 
 [llm]
-chat_model     = "deepseek-chat"
+# base_url / chat_model / api_key 由 .env 提供（必填）
+# 这里只放与厂商无关的通用项
 embedding_model = "embedding-3"
 embedding_dim   = 2048
 timeout_secs    = 60

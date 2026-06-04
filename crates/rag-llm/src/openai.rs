@@ -20,7 +20,7 @@ use tracing::{debug, instrument, warn};
 use crate::{
     client::LlmClient,
     error::LlmError,
-    types::{ChatChunk, ChatRequest, ChatResponse, FinishReason, Usage},
+    types::{ChatChunk, ChatRequest, ChatResponse, FinishReason, StreamOptions, Usage},
 };
 
 #[derive(Clone)]
@@ -97,6 +97,15 @@ impl LlmClient for OpenAiCompatibleClient {
         mut req: ChatRequest,
     ) -> Result<BoxStream<'static, Result<ChatChunk, LlmError>>, LlmError> {
         req.stream = Some(true);
+        // OpenAI 兼容厂商默认不在流式响应中带 usage——显式打开
+        req.stream_options = Some(StreamOptions { include_usage: true });
+
+        // 排查厂商兼容性时常用：把真正发出去的请求体打到 debug 日志
+        if tracing::enabled!(tracing::Level::DEBUG) {
+            if let Ok(s) = serde_json::to_string(&req) {
+                debug!(payload = %s, "stream 请求体");
+            }
+        }
 
         let resp = self.http.post(self.endpoint()).json(&req).send().await?;
         let status = resp.status();
@@ -117,6 +126,7 @@ impl LlmClient for OpenAiCompatibleClient {
                     if data.trim() == "[DONE]" {
                         return None; // 终止信号——丢弃即可
                     }
+                    debug!(raw = %data, "上游 SSE 帧");
                     Some(parse_chunk(&data))
                 }
             }

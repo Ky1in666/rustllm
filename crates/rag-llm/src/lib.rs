@@ -17,4 +17,4 @@ pub mod types;
 pub use client::LlmClient;
 pub use error::LlmError;
 pub use openai::OpenAiCompatibleClient;
-pub use types::{ChatChoice, ChatChunk, ChatRequest, ChatResponse, FinishReason, Usage};
+pub use types::{ChatChoice, ChatChunk, ChatRequest, ChatResponse, FinishReason, StreamOptions, Usage};

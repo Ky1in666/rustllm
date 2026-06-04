@@ -14,13 +14,14 @@
 //! - `/chat/stream` → SSE：每帧 `event: token` + JSON delta；最后一帧 `event: done`。
 
 use std::convert::Infallible;
+use std::sync::{Arc, Mutex};
 
 use axum::{
     extract::State,
     response::sse::{Event, KeepAlive, Sse},
     Json,
 };
-use futures::stream::{Stream, StreamExt};
+use futures::stream::{self, Stream, StreamExt};
 use rag_core::{model::ChatMessage, AppError};
 use rag_llm::{ChatChunk, ChatRequest, ChatResponse, FinishReason, Usage};
 use serde::{Deserialize, Serialize};
@@ -110,33 +111,60 @@ pub async fn chat_stream(
 
     let upstream = llm.chat_stream(req).await.map_err(|e| ApiError(e.into()))?;
 
-    // 把上游 ChatChunk 流转换成 axum SSE Event 流。
-    // - 每帧增量 → "token" 事件
-    // - finish_reason / usage → 在末尾追加一个 "done" 事件
-    let sse_stream = upstream.flat_map(|item| {
+    // 兼容性观察：OpenAI 标准 + include_usage=true 时，厂商可能把 finish_reason 和真实 usage
+    // 拆成两帧（魔搭就是这么干的）。我们在流的整个过程里累积这两个字段，
+    // 等上游结束后再统一 emit 一次 done。
+    let final_state = Arc::new(Mutex::new(FinalState::default()));
+    let s2 = final_state.clone();
+
+    let token_stream = upstream.flat_map(move |item| {
+        let s = s2.clone();
         let events: Vec<Result<Event, Infallible>> = match item {
             Ok(ChatChunk { delta, finish_reason, usage }) => {
-                let mut out: Vec<Result<Event, Infallible>> = Vec::new();
-                if !delta.is_empty() {
+                // 累积末态——usage 全 0 时不覆盖（魔搭中间帧带的就是空 usage）
+                let mut g = s.lock().unwrap();
+                if finish_reason.is_some() {
+                    g.finish_reason = finish_reason;
+                }
+                if let Some(u) = usage {
+                    if u.total_tokens > 0 || u.prompt_tokens > 0 || u.completion_tokens > 0 {
+                        g.usage = Some(u);
+                    }
+                }
+                drop(g);
+
+                if delta.is_empty() {
+                    Vec::new()
+                } else {
                     let payload = serde_json::json!({ "delta": delta });
-                    out.push(Ok(Event::default().event("token").json_data(payload).unwrap()));
+                    vec![Ok(Event::default().event("token").json_data(payload).unwrap())]
                 }
-                if finish_reason.is_some() || usage.is_some() {
-                    let payload = serde_json::json!({
-                        "finish_reason": finish_reason,
-                        "usage": usage,
-                    });
-                    out.push(Ok(Event::default().event("done").json_data(payload).unwrap()));
-                }
-                out
             }
             Err(e) => {
                 let payload = serde_json::json!({ "message": e.to_string() });
                 vec![Ok(Event::default().event("error").json_data(payload).unwrap())]
             }
         };
-        futures::stream::iter(events)
+        stream::iter(events)
     });
 
+    // 上游完结后追加一次 done
+    let done_tail = stream::once(async move {
+        let g = final_state.lock().unwrap();
+        let payload = serde_json::json!({
+            "finish_reason": g.finish_reason,
+            "usage": g.usage,
+        });
+        Ok(Event::default().event("done").json_data(payload).unwrap())
+    });
+
+    let sse_stream = token_stream.chain(done_tail);
+
     Ok(Sse::new(sse_stream).keep_alive(KeepAlive::default()))
+}
+
+#[derive(Default)]
+struct FinalState {
+    finish_reason: Option<FinishReason>,
+    usage: Option<Usage>,
 }
